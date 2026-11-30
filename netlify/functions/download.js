@@ -19,6 +19,11 @@ const KITS = {
     title: "November 2026 Digital Post Kit — Grace upon Grace",
     file: "PPO-November-2026-Digital-Post-Kit.pdf",
   },
+  digital_kit_2026_12: {
+    id: "2026-12",
+    title: "December 2026 Digital Post Kit — She Believed",
+    file: "PPO-December-2026-Digital-Post-Kit.pdf",
+  },
 };
 
 const json = (statusCode, body) => ({
