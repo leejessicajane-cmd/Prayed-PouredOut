@@ -24,6 +24,11 @@ const KITS = {
     title: "December 2026 Digital Post Kit — She Believed",
     file: "PPO-December-2026-Digital-Post-Kit.pdf",
   },
+  digital_kit_2027_01: {
+    id: "2027-01",
+    title: "January 2027 Digital Post Kit — The Spirit Himself Intercedes",
+    file: "PPO-January-2027-Digital-Post-Kit.pdf",
+  },
 };
 
 const json = (statusCode, body) => ({

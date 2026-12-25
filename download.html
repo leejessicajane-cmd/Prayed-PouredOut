@@ -11,15 +11,14 @@
 <header class="hero">
   <p class="eyebrow">Digital Post Kit</p>
   <h1 id="title">Your download</h1>
-  <p class="tagline" id="tagline">Grace upon grace · John 1:16</p>
+  <p class="tagline" id="tagline">Scripture and prayer, ready to print at home</p>
 </header>
 
 <main class="fine center dl">
   <div id="ready" hidden>
     <p>Thank you! Your printable kit is ready. A receipt is on its way to <strong id="email">your email</strong>.</p>
     <div id="links"></div>
-    <p class="small-note">Print at 100% (“Actual size”). Pages 2–3 on regular paper, page 4 on cardstock.
-      Page 5 is optional: print it on the back of page 4 for a postcard you can mail.</p>
+    <div id="notes"></div>
     <p class="small-note">On a phone? Tap the button, then use Share → Save to Files (or Print) to keep it.</p>
   </div>
 
@@ -45,8 +44,23 @@
   const params = new URLSearchParams(location.search);
   const sid = params.get("session_id");
 
+  // Printing directions for each month's kit
+  const NOTES = {
+    "2026-11": "Print at 100% (“Actual size”). Pages 2–3 on regular paper, page 4 on cardstock. Page 5 is optional: print it on the back of page 4 for a postcard you can mail.",
+    "2026-12": "Print at 100% (“Actual size”). Pages 2–3 on regular paper, pages 4 and 6 on cardstock. Page 5 is optional: print it on the back of page 4 for a postcard you can mail.",
+    "2027-01": "Print at 100% (“Actual size”), on both sides, flip on long edge. Pages 1–2: letter and prayer card, regular paper. Pages 3–4: full-color postcard and bookmark, cardstock. Pages 5–6: postcard and bookmark to color, cardstock.",
+  };
+
   function showLinks(kits, query) {
     $("links").innerHTML = "";
+    $("notes").innerHTML = "";
+    kits.forEach((k) => {
+      if (!NOTES[k.id]) return;
+      const p = document.createElement("p");
+      p.className = "small-note";
+      p.textContent = (kits.length > 1 ? k.title.split(" Digital")[0] + ": " : "") + NOTES[k.id];
+      $("notes").appendChild(p);
+    });
     kits.forEach((k) => {
       const a = document.createElement("a");
       a.className = "btn big";
