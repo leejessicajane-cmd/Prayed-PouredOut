@@ -12,7 +12,11 @@
   <p class="eyebrow">Mail Prayer Team &amp; Creative Studio</p>
   <h1>Prayed &amp; Poured Out</h1>
   <p class="tagline">Scripture and prayer delivered to your door.</p>
-  <div class="banner-offer">
+  <div class="banner-offer" data-until="2027-01-10">
+    <strong>Join by Jan 10</strong> and your January kit mails within a week.
+    Want it today? The $5 digital kit downloads right away.
+  </div>
+  <div class="banner-offer" data-after="2027-01-10" hidden>
     <strong>Join by Jan 20</strong> to get the February kit in your mailbox by Feb 1.
     Want January now? The $5 digital kit downloads right away.
   </div>
@@ -104,7 +108,10 @@
 
   <section class="fine">
     <h3>How billing works</h3>
-    <p>Every subscription is charged on the 20th of the month. Subscribe by the 20th and that month's
+    <p data-until="2027-01-10"><strong>Join by January 10:</strong> you pay for your January kit today and it mails within a week
+      (local pickup is ready within a week). Your February kit is charged on January 20, then it's monthly on the 20th.
+      If you only want January, cancel before January 20.</p>
+    <p>Every subscription is charged on the 20th of the month. <span data-until="2027-01-10">After January 10, subscribe</span><span data-after="2027-01-10" hidden>Subscribe</span> by the 20th and that month's
       charge covers the kit mailed for the 1st of the next month. Subscriptions started on the 21st or later
       begin the month after. Cancel anytime before the 20th.</p>
     <p><a id="manage" href="https://billing.stripe.com/p/login/6oU6oI8yt7Pt5kgdkU7IY00">Manage or cancel my subscription</a></p>
@@ -128,6 +135,11 @@
 <footer>© Prayed &amp; Poured Out · Spanish Fort, Alabama</footer>
 
 <script>
+  // Dated offers switch by themselves (Central time)
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date());
+  document.querySelectorAll("[data-until]").forEach((el) => { el.hidden = today > el.dataset.until; });
+  document.querySelectorAll("[data-after]").forEach((el) => { el.hidden = today <= el.dataset.after; });
+
   const msg = document.getElementById("msg");
   document.querySelectorAll("button[data-item]").forEach((btn) => {
     btn.addEventListener("click", async () => {

@@ -9,6 +9,10 @@ const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 const TZ = "America/Chicago";
 const BILL_DAY = 20;                       // every subscription bills on the 20th
 const FOUNDING_DEADLINE = "2026-11-10";    // Post Kit subscribers by this date get the November Post Kit free
+// Join-now offer: through this date a new subscriber pays for the current kit today
+// (it mails within a week), then the monthly charge starts on the next 20th.
+// It ends by itself. For a later month, change all three values.
+const OPEN_KIT = { from: "2026-12-25", through: "2027-01-10", month: "January" };
 const PAINT_KIT_LIMIT = 10;                // Paint Kits available per month
 const BANNER_SHIPPING_CENTS = 1000;        // $10.00 flat-rate banner shipping
 // -----------------------------------------
@@ -44,6 +48,33 @@ function firstKitMonth(now = new Date(), item = "post_kit") {
   const dt = new Date(Date.UTC(y, m - 1 + add, 1));
   const label = dt.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   return { label, founding: false };
+}
+
+// The join-now kit if the offer is open today (Central time), otherwise null.
+function openKit(now = new Date()) {
+  const { y, m, d } = centralToday(now);
+  const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return iso >= OPEN_KIT.from && iso <= OPEN_KIT.through ? OPEN_KIT : null;
+}
+
+// One-time copies of the monthly line items, charged today for the current kit.
+async function firstKitItems(lineItems, month) {
+  const items = await Promise.all(lineItems.map(async ({ price }) => {
+    const p = await stripe.prices.retrieve(price, { expand: ["product"] });
+    return {
+      quantity: 1,
+      price_data: {
+        currency: p.currency,
+        unit_amount: p.unit_amount,
+        tax_behavior: "exclusive",
+        product_data: {
+          name: `${month} kit today: ${p.product.name.replace(/^The /, "")}`,
+          ...(p.product.tax_code ? { tax_code: p.product.tax_code } : {}),
+        },
+      },
+    };
+  }));
+  return items.filter((i) => i.price_data.unit_amount > 0); // skip the $0 pickup line
 }
 
 async function priceId(lookupKey) {
@@ -118,13 +149,21 @@ exports.handler = async (event) => {
 
       const first = firstKitMonth(new Date(), item);
       const anchor = nextBillingAnchor();
+      const open = openKit();
+      const chargeDate = anchor && new Date(anchor * 1000).toLocaleString("en-US", { month: "long", day: "numeric", timeZone: TZ });
       const subscription_data = {
         metadata: {
           kit: item, delivery: pickup ? "local_pickup" : "ship",
           first_kit: first.label, founding_member: String(first.founding),
         },
       };
-      if (anchor) {
+      if (open) {
+        // Stripe can't mix a one-time charge with a no-proration anchor, so the monthly
+        // charge waits until the 20th as a trial, and this month's kit is charged today.
+        lineItems.push(...(await firstKitItems([...lineItems], open.month)));
+        subscription_data.trial_end = anchor;
+        subscription_data.metadata.first_kit = `${open.month} (paid at signup, mail within a week), then ${first.label}`;
+      } else if (anchor) {
         subscription_data.billing_cycle_anchor = anchor;
         subscription_data.proration_behavior = "none"; // nothing charged today; first charge on the 20th
       }
@@ -136,7 +175,9 @@ exports.handler = async (event) => {
         subscription_data,
         custom_text: {
           submit: {
-            message: (anchor
+            message: (open
+              ? `Today you pay for your ${open.month} kit, ${pickup ? "ready" : "mailed"} within a week. On ${chargeDate} you'll be charged for your ${first.label} kit, then monthly on the ${BILL_DAY}th. Cancel before ${chargeDate} if you only want ${open.month}.`
+              : anchor
               ? `Your card is saved today and first charged on the ${BILL_DAY}th. Your first kit: ${first.label}.`
               : `Your first kit: ${first.label}. You'll be billed on the ${BILL_DAY}th each month.`)
               + (pickup ? " Local pickup in Spanish Fort: I'll email you pickup details each month." : ""),
@@ -199,3 +240,4 @@ exports.handler = async (event) => {
 // exported for testing
 exports._nextBillingAnchor = nextBillingAnchor;
 exports._firstKitMonth = firstKitMonth;
+exports._openKit = openKit;
