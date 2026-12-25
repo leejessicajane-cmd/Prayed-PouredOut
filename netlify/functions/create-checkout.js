@@ -129,7 +129,7 @@ exports.handler = async (event) => {
 
     if (item === "post_kit" || item === "paint_kit" || item === "post_paint") {
       const lineItems = [];
-      // Paint Kit can be shipped ($8/mo) or picked up locally ($0/mo). Post + Paint always ships.
+      // Shipping is included in every kit price. The Paint Kit can also be picked up locally (same price).
       const pickup = item === "paint_kit" && delivery === "pickup";
       if (item === "post_kit") {
         lineItems.push({ price: await priceId("post_kit_monthly"), quantity: 1 });
@@ -140,10 +140,7 @@ exports.handler = async (event) => {
           return json(409, { error: "The Paint Kit is full this month. Please check back next month!" });
         }
         lineItems.push({ price: item === "post_paint" ? postPaintPrice : paintPrice, quantity: 1 });
-        lineItems.push({
-          price: await priceId(pickup ? "local_pickup_monthly" : "paint_kit_shipping_monthly"),
-          quantity: 1,
-        });
+        if (pickup) lineItems.push({ price: await priceId("local_pickup_monthly"), quantity: 1 });
       }
       if (pickup) delete base.shipping_address_collection; // no mailing address needed for pickup
 
