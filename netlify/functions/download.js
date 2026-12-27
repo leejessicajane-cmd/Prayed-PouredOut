@@ -26,7 +26,7 @@ const KITS = {
   },
   digital_kit_2027_01: {
     id: "2027-01",
-    title: "January 2027 Digital Post Kit — The Spirit Himself Intercedes",
+    title: "January 2027 Digital Post Kit — Richly Dwell",
     file: "PPO-January-2027-Digital-Post-Kit.pdf",
   },
 };
