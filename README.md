@@ -12,12 +12,14 @@ Check in Stripe → Subscriptions that the next invoice date is the 20th and tha
 
 ## Before you go live
 - Activate your live Stripe account, recreate the same products in live mode **with the same lookup keys**
-  (post_kit_monthly, paint_kit_monthly, post_paint_monthly, paint_kit_shipping_monthly, local_pickup_monthly, gift_a_year, banner_missions), and turn on Stripe Tax with your Alabama registration.
+  (post_kit_monthly, post_paint_monthly, gift_a_year, digital_kit_monthly), and turn on Stripe Tax with your Alabama registration.
 - Swap the Netlify variable to your `sk_live_` key and redeploy.
 - In `public/index.html`, replace the "Manage or cancel my subscription" link with the live customer portal link (Settings → Billing → Customer portal).
 
-## Digital kits ($3 instant download)
-- Sold with a Stripe Payment Link that redirects to `/download.html?session_id={CHECKOUT_SESSION_ID}`.
-- `netlify/functions/download.js` checks the Stripe checkout is paid and that it includes a price whose lookup key is in `KITS`, then sends the PDF. Buyers can also re-download at `/download.html` with the email they paid with.
+## Digital Kit ($3/month subscription)
+- Sold through `create-checkout.js` with the recurring price `digital_kit_monthly`. After checkout, buyers land on `/download.html?session_id={CHECKOUT_SESSION_ID}`.
+- A new subscriber pays $3 today for the current month's kit, then $3 on each 20th for the next month's kit. After the 20th they start with next month's kit.
+- `OPEN_KIT.through` in `create-checkout.js` is the last day to start with that month's kit (January 10 for January). After it, and on the 18th and 19th of any month (Stripe needs 48 hours' notice), the card is saved and first charged on the 20th.
+- `netlify/functions/download.js` unlocks one kit for each month a subscriber has paid for, including free first months from a promotion code. People who bought the November, December or January kit on its own can still download it with their email.
 - PDFs live in `/private` **encrypted** (`.pdf.enc`), because this repo is public. The key is the Netlify environment variable `KIT_KEY`.
-- New month: create a $3 price with lookup key `digital_kit_YYYY_MM`, encrypt the PDF with the same key into `/private`, add it to `KITS`, and point a payment link at the new price.
+- **New month, before the 20th:** encrypt the PDF with the same key into `/private`, add it to `KITS` in `netlify/lib/kits.js`, and add its printing directions to `NOTES` in `download.html`. No new Stripe price is needed.
