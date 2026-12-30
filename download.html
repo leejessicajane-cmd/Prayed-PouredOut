@@ -9,24 +9,25 @@
 </head>
 <body>
 <header class="hero">
-  <p class="eyebrow">Digital Post Kit</p>
+  <p class="eyebrow">Digital Kit</p>
   <h1 id="title">Your download</h1>
   <p class="tagline" id="tagline">Scripture and prayer, ready to print at home</p>
 </header>
 
 <main class="fine center dl">
   <div id="ready" hidden>
-    <p>Thank you! Your printable kit is ready. A receipt is on its way to <strong id="email">your email</strong>.</p>
+    <p>Thank you! <span id="readyText">Your printable kit is ready.</span> Your email on file: <strong id="email">your email</strong>.</p>
+    <p id="notice" hidden></p>
     <div id="links"></div>
     <div id="notes"></div>
-    <p class="small-note">On a phone? Tap the button, then use Share → Save to Files (or Print) to keep it.</p>
+    <p class="small-note" id="phoneTip">On a phone? Tap the button, then use Share → Save to Files (or Print) to keep it.</p>
   </div>
 
   <div id="checking"><p>Getting your kit ready…</p></div>
 
   <div id="lookup" hidden>
-    <h3>Re-download your kit</h3>
-    <p>Enter the email you used when you paid.</p>
+    <h3>Download your kit</h3>
+    <p>Enter the email you used when you paid. This works for Digital Kit subscribers and for anyone who bought the November, December or January kit.</p>
     <form id="emailForm" class="email-form">
       <input type="email" id="emailInput" required placeholder="you@example.com" autocomplete="email">
       <button type="submit" class="btn">Find my kit</button>
@@ -51,7 +52,10 @@
     "2027-01": "Print at 100% (“Actual size”), on both sides, flip on long edge. Pages 1–2: letter and prayer card, regular paper. Pages 3–4: full-color postcard and bookmark, cardstock. Pages 5–6: postcard and bookmark to color, cardstock.",
   };
 
-  function showLinks(kits, query) {
+  function showLinks(kits, query, message) {
+    $("notice").textContent = message || "";
+    $("notice").hidden = !message;
+    $("readyText").hidden = $("phoneTip").hidden = !kits.length;
     $("links").innerHTML = "";
     $("notes").innerHTML = "";
     kits.forEach((k) => {
@@ -79,7 +83,7 @@
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
       if (data.email) $("email").textContent = data.email;
-      showLinks(data.kits, "session_id=" + encodeURIComponent(sid));
+      showLinks(data.kits, "session_id=" + encodeURIComponent(sid), data.message);
     } catch (e) {
       $("checking").hidden = true; $("lookup").hidden = false;
       $("err").textContent = (e && e.message) || "We couldn't load your download. Try your email below.";
@@ -96,7 +100,7 @@
       if (!data.ok) throw new Error(data.error);
       $("email").textContent = email;
       $("lookup").hidden = true;
-      showLinks(data.kits, "email=" + encodeURIComponent(email));
+      showLinks(data.kits, "email=" + encodeURIComponent(email), data.message);
     } catch (e) {
       $("err").textContent = (e && e.message) || "Something went wrong. Please try again.";
     }
